@@ -79,6 +79,18 @@ func TestIVRank_FlatWindowDoesNotExplode(t *testing.T) {
 	}
 }
 
+func TestIVRank_FlatWindowReturns50(t *testing.T) {
+	r := NewIVRank(3)
+	got := feed(r, snapsFromIV(20, 20, 20))
+	last := got[len(got)-1]
+	if !last.ready {
+		t.Fatal("expected ready after full window")
+	}
+	if !approx(last.v, 50) {
+		t.Errorf("flat window IV Rank = %v, want 50 (neutral midpoint)", last.v)
+	}
+}
+
 func approx(a, b float64) bool {
 	const eps = 1e-9
 	d := a - b
