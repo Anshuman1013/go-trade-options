@@ -123,7 +123,16 @@ func (e *Evaluator) evalPredicate(p spec.Predicate) bool {
 // While this returns (0, false), no predicate can fire and the example strategy
 // produces no trades.
 func (e *Evaluator) resolveOperand(op spec.Operand) (float64, bool) {
-	// TODO(candidate): replace this stub.
+	if op.Const != nil {
+		return *op.Const, true
+	}
+	if op.Indicator != "" {
+		ind, ok := e.inds[op.Indicator]
+		if !ok {
+			return 0, false
+		}
+		return ind.Value()
+	}
 	return 0, false
 }
 
