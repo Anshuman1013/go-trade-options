@@ -7,31 +7,55 @@ import "takehome-vol-indicators/market"
 //
 //	IV Rank = 100 * (iv_now - min) / (max - min)   over the trailing window
 //
-// TODO(candidate): implement this.
-//
 // Requirements:
 //   - STREAMING: Update must do bounded work per bar (maintain a rolling window),
 //     not rescan all history ever seen.
 //   - WARM-UP: not ready until the window holds `lookback` bars; Value's bool is
 //     false until then.
-//   - FLAT WINDOW: decide what to return when max == min (no range) and document
-//     your choice in the README. Don't return NaN/Inf or panic.
+//   - FLAT WINDOW: when max == min, return 50.0 (neutral — no range information).
 type IVRank struct {
 	lookback int
-	// TODO(candidate): add whatever state you need (e.g. a rolling window).
+	buf      []float64
+	pos      int
+	count    int
 }
 
 func NewIVRank(lookback int) *IVRank {
-	return &IVRank{lookback: lookback}
+	return &IVRank{
+		lookback: lookback,
+		buf:      make([]float64, lookback),
+	}
 }
 
 func (r *IVRank) Name() string { return "IV_RANK" }
 
 func (r *IVRank) Update(s market.Snapshot) {
-	// TODO(candidate): record this bar's ATM IV (s.ATMIV) into your window.
+	r.buf[r.pos] = s.ATMIV
+	r.pos = (r.pos + 1) % r.lookback
+	if r.count < r.lookback {
+		r.count++
+	}
 }
 
 func (r *IVRank) Value() (float64, bool) {
-	// TODO(candidate): return (ivRank, true) once warm; (0, false) until then.
-	return 0, false
+	if r.count < r.lookback {
+		return 0, false
+	}
+
+	min, max := r.buf[0], r.buf[0]
+	for i := 1; i < r.lookback; i++ {
+		v := r.buf[i]
+		if v < min {
+			min = v
+		}
+		if v > max {
+			max = v
+		}
+	}
+
+	ivNow := r.buf[(r.pos+r.lookback-1)%r.lookback]
+	if max == min {
+		return 50.0, true
+	}
+	return 100 * (ivNow - min) / (max - min), true
 }
