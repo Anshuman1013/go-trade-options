@@ -109,19 +109,8 @@ func (e *Evaluator) evalPredicate(p spec.Predicate) bool {
 }
 
 // resolveOperand returns the current numeric value of an operand and whether it
-// is available this bar.
-//
-// TODO(candidate): implement this — it's the hook that "exposes" your indicators
-// as DSL operands (ASSIGNMENT.md, task #2).
-//
-//   - A constant operand (Operand.Const != nil) resolves to that constant and is
-//     always available.
-//   - An indicator operand (Operand.Indicator != "") resolves to the current
-//     value of the registered indicator in e.inds; it is unavailable until the
-//     indicator reports ready.
-//
-// While this returns (0, false), no predicate can fire and the example strategy
-// produces no trades.
+// is available this bar. Constants are always available; indicators resolve via
+// e.inds and are unavailable until the indicator reports ready.
 func (e *Evaluator) resolveOperand(op spec.Operand) (float64, bool) {
 	if op.Const != nil {
 		return *op.Const, true
