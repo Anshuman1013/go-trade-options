@@ -21,6 +21,9 @@ type IVRank struct {
 }
 
 func NewIVRank(lookback int) *IVRank {
+	if lookback < 1 {
+		panic("indicators: IV_RANK lookback must be > 0")
+	}
 	return &IVRank{
 		lookback: lookback,
 		buf:      make([]float64, lookback),

@@ -16,6 +16,9 @@ type IVPercentile struct {
 }
 
 func NewIVPercentile(lookback int) *IVPercentile {
+	if lookback < 1 {
+		panic("indicators: IV_PERCENTILE lookback must be > 0")
+	}
 	return &IVPercentile{
 		lookback: lookback,
 		buf:      make([]float64, lookback),
