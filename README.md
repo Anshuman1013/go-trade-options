@@ -2,6 +2,8 @@
 
 See **[ARCHITECTURE.md](ARCHITECTURE.md)** for data flow, streaming design, no-lookahead timing, conventions, and tradeoffs.
 
+AI prompts used for this submission: [`AGENT_IMPLEMENTATION_PROMPT.md`](AGENT_IMPLEMENTATION_PROMPT.md), [`AGENT_REVIEW_PROMPT.md`](AGENT_REVIEW_PROMPT.md).
+
 ## Requirements
 
 - Go 1.22+ (standard library only)

@@ -179,20 +179,19 @@ For the first `lookback - 1` bars, indicators return `ready == false`. `resolveO
 | `TestIVP_Bounds` | IVP in [0,100], min → 0 |
 | `TestHarness_FillsAtNextBarOpen` | Signal/fill timing |
 | `TestExampleStrategy_ProducesDeterministicTrades` | E2E trades + reproducibility |
+| `TestIndicators_IncrementalMatchesBatch` | Streaming value == batch recompute (property test) |
 
 ### 6.2 What was tested and why
 
 Golden tests lock exact IV Rank and IVP values for a known IV series, covering warm-up, window boundaries, and the IVP strict-less-than convention. The harness test independently validates fill timing. The e2e test runs the real strategy over provided CSV data twice and asserts identical non-zero trades — confirming indicators, operand resolution, and harness integration.
 
-### 6.3 Recommended property test (future)
+### 6.3 Property test (implemented)
 
-**Incremental == batch recompute:** For random IV series, after each `Update`, indicator value should equal batch computation over the same trailing window. This would catch off-by-one window or current-bar indexing bugs without hand-picked golden values.
+**Incremental == batch recompute** (`TestIndicators_IncrementalMatchesBatch`): for a deterministic pseudo-random IV series, the streaming value after each `Update` must equal an independent batch recompute over the same trailing window. A small value set ({0,10,20,30,40}) makes ties and flat windows frequent, and lookbacks of 1, 2, 3, 5, and 20 are all exercised. This catches off-by-one window or current-bar indexing bugs without relying on hand-picked golden values.
 
 ### 6.4 What to test next
 
 - Missing chain data (`ATMIV = 0`) — should indicators skip or fail closed?
-- Lookback = 1 edge case
-- Explicit assertion for flat-window IV Rank = 50.0
 - Long-run determinism over 1000+ bars
 
 ---
@@ -219,11 +218,18 @@ At scale: larger lookbacks (N=252+) might warrant deque-based min/max; live feed
 |-------|--------|---------------------|
 | `ATMIV = 0` when chain missing | Indicators compute on zero IV | Skip bar or mark indicator not-ready |
 | Force-close at dataset end uses final close | End-of-data artifact, not signal-driven | Document; optional "no force close" mode |
-| No validation of lookback > 0 | Zero lookback would misbehave | Validate in `NewIVRank` / spec loader |
+| Invalid lookback (≤ 0) | Would divide-by-zero / panic cryptically | Guarded: `spec.Load` rejects `lookback ≤ 0`; `NewIVRank`/`NewIVPercentile` panic with a clear message on direct misuse |
 | Map iteration in evaluator | Order does not affect trade logic today | Sort keys if order ever matters |
 
 ---
 
 ## Appendix: AI Prompts Used
 
-Implementation followed `AGENT_IMPLEMENTATION_PROMPT.md` in the repo root (Delta Exchange take-home scope: IV Rank, IV Percentile, `resolveOperand`, architecture write-up).
+This submission used AI-assisted development. Prompts are versioned in the repo for transparency:
+
+| File | Purpose |
+|------|---------|
+| [`AGENT_IMPLEMENTATION_PROMPT.md`](AGENT_IMPLEMENTATION_PROMPT.md) | Structured prompt to implement IV Rank, IV Percentile, `resolveOperand`, and documentation |
+| [`AGENT_REVIEW_PROMPT.md`](AGENT_REVIEW_PROMPT.md) | Structured prompt for post-implementation audit against assignment requirements |
+
+Implementation followed the scope and conventions defined in `AGENT_IMPLEMENTATION_PROMPT.md`. Validation was performed using `AGENT_REVIEW_PROMPT.md` (tests, race detector, golden values, documentation cross-check).
